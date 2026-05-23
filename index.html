@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Particle Collider Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Import Chart.js for the graphs -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Segoe UI,Arial;
+ color:white;
+ background:radial-gradient(circle at top left,#13204a 0,#050914 45%);
+ overflow:hidden;
+ display: flex;
+ flex-direction: column;
+ height: 100vh;
+}
+
+/* --- NEW HEADER AND DROPDOWN STYLES --- */
+#header {
+ padding: 12px 24px;
+ background: rgba(10, 20, 50, 0.85);
+ border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+ flex-shrink: 0;
+}
+#header h1 {
+ margin: 0 0 10px 0;
+ font-size: 26px;
+ color: #00ffcc;
+ text-transform: uppercase;
+ letter-spacing: 1px;
+}
+details {
+ background: rgba(255, 255, 255, 0.05);
+ border: 1px solid rgba(255, 255, 255, 0.1);
+ border-radius: 8px;
+ padding: 8px 14px;
+ color: #dbe7ff;
+ font-size: 14px;
+ transition: background 0.2s;
+}
+details:hover {
+ background: rgba(255, 255, 255, 0.08);
+}
+summary {
+ cursor: pointer;
+ font-weight: bold;
+ outline: none;
+ font-size: 15px;
+ color: #8ed3ff;
+}
+.details-content {
+ margin-top: 12px;
+ line-height: 1.6;
+ max-height: 250px;
+ overflow-y: auto;
+ padding-right: 10px;
+}
+.details-content ul {
+ margin-top: 6px;
+ padding-left: 20px;
+ color: #b3c6ff;
+}
+.details-content li { margin-bottom: 4px; }
+.details-content strong { color: white; }
+
+/* --- CONTROLS AND MAIN LAYOUT --- */
+#topbar{
+ padding:14px 24px;
+ display:flex;
+ flex-wrap:wrap;
+ gap:16px;
+ align-items:center;
+ background:rgba(10,20,50,.65);
+ backdrop-filter:blur(12px);
+ border-bottom:1px solid rgba(255,255,255,.1);
+ flex-shrink: 0;
+}
+label{
+ display:flex;
+ flex-direction:column;
+ font-size:12px;
+ color:#dbe7ff;
+}
+input,select,button{
+ margin-top:5px;
+ padding:8px;
+ border:none;
+ border-radius:10px;
+ background:#15254f;
+ color:white;
+}
+button{
+ background:#2f7cff;
+ cursor:pointer;
+ font-weight:700;
+ transition: background 0.2s;
+}
+button:hover{
+ background:#4f8fff;
+}
+#main{
+ display:flex;
+ flex: 1;
+ overflow:hidden;
+}
+#left{ width:55%; background:black; position:relative; }
+#right{
+ width:45%;
+ padding:20px;
+ background:rgba(20,35,80,.65);
+ backdrop-filter:blur(18px);
+ overflow:auto;
+}
+.panel{
+ background:rgba(255,255,255,.06);
+ border:1px solid rgba(255,255,255,.08);
+ border-radius:16px;
+ padding:18px;
+ margin-bottom:18px;
+}
+h2,h3{ color:#8ed3ff; margin-top:0; margin-bottom:12px; }
+.row{
+ display:flex;
+ justify-content:space-between;
+ margin:8px 0;
+ font-size:16px;
+}
+.value{ font-weight:700; }
+.proc{
+ display:flex;
+ justify-content:space-between;
+ padding:6px 0;
+ border-bottom:1px solid rgba(255,255,255,.06);
+ font-size:13px;
+}
+.highlight{
+ color:#00ffcc;
+ font-weight:700;
+}
+canvas{display:block;}
+.chart-container {
+  position: relative;
+  height: 180px;
+  width: 100%;
+}
+
+/* Custom Scrollbar for details content */
+.details-content::-webkit-scrollbar { width: 6px; }
+.details-content::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+.details-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Particle Collider Simulation</h1>
+  <details>
+    <summary>ℹ️ About Colliders & Nuclear Reactions (Click to expand)</summary>
+    <div class="details-content">
+      <p>A particle collider is a type of particle accelerator that brings two opposing particle beams into directed collision. By crashing particles together at velocities close to the speed of light, physicists can convert kinetic energy into mass ($E=mc^2$) to create and study new, fundamental particles.</p>
+      <p><strong>Possible Reactions in this Simulation:</strong></p>
+      <ul>
+        <li><strong>Electron-Positron (e⁻ + e⁺):</strong> Annihilation into photons (γγ), muons (μ⁺μ⁻), pions (ππ), or kaons (K⁺K⁻).</li>
+        <li><strong>Proton-Antiproton (p + p̄):</strong> High-energy annihilation yielding combinations of pions (3π or 2π+γ), neutron pairs (n+n̄), or kaon pairs (K⁺K⁻).</li>
+        <li><strong>Proton-Proton (p + p):</strong> Elastic scattering, or inelastic collisions producing a mix of protons, neutrons, and pions (e.g., p+n+π⁺ or n+n+2π).</li>
+        <li><strong>Muon-Muon (μ + μ):</strong> Elastic scattering or annihilation into photons (γγ).</li>
+      </ul>
+      <p><em>Note: Unstable particles like Muons, Kaons, and Pions have natural decay probabilities and may vanish mid-flight!</em></p>
+    </div>
+  </details>
+</div>
+
+<div id="topbar">
+<label>Beam A
+<select id="typeA">
+<option>electron</option>
+<option>positron</option>
+<option>proton</option>
+<option>antiproton</option>
+<option>muon</option>
+</select>
+</label>
+
+<label>Count A
+<input id="countA" type="number" value="30">
+</label>
+
+<label>β₁ = v/c
+<input id="velocityA" type="range" min="0.1" max="0.99" step="0.01" value="0.75">
+</label>
+
+<label>Beam B
+<select id="typeB">
+<option>positron</option>
+<option>electron</option>
+<option>proton</option>
+<option>antiproton</option>
+<option>muon</option>
+</select>
+</label>
+
+<label>Count B
+<input id="countB" type="number" value="30">
+</label>
+
+<label>β₂ = v/c
+<input id="velocityB" type="range" min="0.1" max="0.99" step="0.01" value="0.75">
+</label>
+
+<label>Energy (GeV)
+<input id="energy" type="range" min="1" max="500" value="100">
+</label>
+
+<label>Magnetic field (T)
+<input id="bfield" type="range" min="0.1" max="10" step="0.1" value="3">
+</label>
+
+<label>Time scale
+<input id="timescale" type="range" min="0.05" max="2" step="0.05" value="1">
+</label>
+
+<button onclick="startSim()">Start</button>
+<button onclick="pauseSim()">Pause</button>
+<button onclick="resetSim()">Reset</button>
+</div>
+
+<div id="main">
+<div id="left">
+<canvas id="simCanvas"></canvas>
+</div>
+
+<div id="right">
+<div class="panel">
+<h2>Live Variables</h2>
+<div class="row"><span>Sim Time (ns)</span><span id="simClock" class="value highlight">0.00</span></div>
+<div class="row"><span>Total Collisions</span><span id="coll" class="value">0</span></div>
+<div class="row"><span>Beam energy</span><span id="eng" class="value">0</span></div>
+<div class="row"><span>Time scale</span><span id="tview" class="value">1x</span></div>
+<div class="row"><span>Last Reaction</span><span id="lastReaction" class="highlight">none</span></div>
+</div>
+
+<div class="panel">
+<h3>Particle Inventory</h3>
+<div class="chart-container">
+  <canvas id="inventoryChart"></canvas>
+</div>
+</div>
+
+<div class="panel">
+<h3>Collisions Over Time</h3>
+<div class="chart-container">
+  <canvas id="collisionChart"></canvas>
+</div>
+</div>
+
+<div class="panel">
+<h3>Collision Probabilities</h3>
+<div id="processes"></div>
+</div>
+</div>
+</div>
+
+<script>
+const canvas=simCanvas;
+const ctx=canvas.getContext("2d");
+
+// Responsive resize observer for the canvas inside the flex container
+function resize(){
+ canvas.width=canvas.parentElement.clientWidth;
+ canvas.height=canvas.parentElement.clientHeight;
+}
+window.addEventListener("resize",resize);
+// Re-calculate size if the details dropdown is toggled (which changes main container height)
+document.querySelector('details').addEventListener("toggle", () => {
+  setTimeout(resize, 10);
+});
+resize();
+
+let particles=[];
+let effects=[];     
+let radiations=[];  
+let collisions=0;
+let running=false;
+let lastReaction="none";
+let simTime = 0;
+let frameCount = 0;
+
+let invChart, colChart;
+
+const pdata={
+ electron:{color:"#00ffff",life:"stable", decayProb:0},
+ positron:{color:"#00ff66",life:"stable", decayProb:0},
+ proton:{color:"#ffcc00",life:"stable", decayProb:0},
+ antiproton:{color:"#ff5500",life:"stable", decayProb:0},
+ neutron:{color:"#c0c0c0",life:"15 min", decayProb:0.0001},
+ muon:{color:"#ff44aa",life:"2.2 μs", decayProb:0.005},
+ kaon:{color:"#b0ff00",life:"12 ns", decayProb:0.02},
+ pion:{color:"#aaaaaa",life:"26 ns", decayProb:0.015},
+ photon:{color:"#ffffff",life:"stable", decayProb:0}
+};
+
+const reactions={
+ "electron_positron":[
+  {p:.50,name:"e⁻+e⁺ → γγ",out:["photon","photon"]},
+  {p:.20,name:"e⁻+e⁺ → μ⁺μ⁻",out:["muon","muon"]},
+  {p:.15,name:"e⁻+e⁺ → ππ",out:["pion","pion"]},
+  {p:.15,name:"e⁻+e⁺ → K⁺K⁻",out:["kaon","kaon"]}
+ ],
+ "antiproton_proton":[
+  {p:.40,name:"p+p̄ → 3π",out:["pion","pion","pion"]},
+  {p:.30,name:"p+p̄ → 2π+γ",out:["pion","pion","photon"]},
+  {p:.20,name:"p+p̄ → n+n̄",out:["neutron","neutron"]},
+  {p:.10,name:"p+p̄ → K⁺K⁻",out:["kaon","kaon"]}
+ ],
+ "proton_proton":[
+  {p:.50,name:"p+p elastic",out:["proton","proton"]},
+  {p:.30,name:"p+p → p+n+π⁺",out:["proton","neutron","pion"]},
+  {p:.10,name:"p+p → ππ",out:["pion","pion"]},
+  {p:.10,name:"p+p → n+n+2π",out:["neutron","neutron","pion","pion"]}
+ ],
+ "muon_muon":[
+  {p:.70,name:"μ+μ elastic",out:["muon","muon"]},
+  {p:.30,name:"μ+μ → γγ",out:["photon","photon"]}
+ ]
+};
+
+function initCharts() {
+  Chart.defaults.color = '#dbe7ff';
+  Chart.defaults.borderColor = 'rgba(255,255,255,0.1)';
+  Chart.defaults.font.family = 'Segoe UI, Arial';
+
+  const ctxInv = document.getElementById('inventoryChart').getContext('2d');
+  invChart = new Chart(ctxInv, {
+      type: 'bar',
+      data: {
+          labels: Object.keys(pdata),
+          datasets: [{
+              label: 'Particles',
+              data: Object.keys(pdata).map(()=>0),
+              backgroundColor: Object.keys(pdata).map(k=>pdata[k].color),
+              borderRadius: 4
+          }]
+      },
+      options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, suggestedMax: 60 } }
+      }
+  });
+
+  const ctxCol = document.getElementById('collisionChart').getContext('2d');
+  colChart = new Chart(ctxCol, {
+      type: 'line',
+      data: {
+          labels: [],
+          datasets: [{
+              label: 'Total Collisions',
+              data: [],
+              borderColor: '#00ffcc',
+              backgroundColor: 'rgba(0, 255, 204, 0.1)',
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: true,
+              tension: 0.3
+          }]
+      },
+      options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+              x: { display: false },
+              y: { beginAtZero: true }
+          }
+      }
+  });
+}
+
+document.querySelectorAll('#topbar input, #topbar select').forEach(el => {
+  if(el.id !== 'timescale') {
+      el.addEventListener('change', () => {
+          resetSim();
+          startSim();
+      });
+  }
+});
+
+function sigma(key,E){
+ switch(key){
+   case "electron_positron": return 0.2 + 120/(1+Math.pow((E-91)/2.5,2));
+   case "antiproton_proton": return 120/(1+E/80);
+   case "proton_proton": return 35 + 4*Math.log(E+1);
+   case "muon_muon": return 80/(E+20);
+   case "electron_electron": return 25/(E+10);
+   case "proton_electron": return 8/(Math.sqrt(E)+1);
+   default: return 0.5;
+ }
+}
+
+function createBeam(type,n,dir,beta){
+ for(let i=0;i<n;i++){
+   particles.push({
+      type, dir, angle:i*2*Math.PI/n,
+      speed:beta*dir, color:pdata[type].color, trail:[]
+   });
+ }
+}
+
+function createParticles(){
+ particles=[];
+ createBeam(typeA.value,+countA.value,1,+velocityA.value);
+ createBeam(typeB.value,+countB.value,-1,+velocityB.value);
+}
+
+function ringRadius(){
+ let R=Math.min(canvas.width,canvas.height)*0.35;
+ let scale=Math.max(.55,Math.min(+energy.value/(+bfield.value*8),1));
+ return R*scale;
+}
+
+function chooseReaction(a,b){
+ let key=[a,b].sort().join("_");
+ let list=reactions[key];
+ if(!list) return {name:"elastic",out:[a,b]};
+
+ let r=Math.random(), acc=0;
+ for(let x of list){
+   acc+=x.p;
+   if(r<acc) return x;
+ }
+ return list[0];
+}
+
+function spawnProducts(out,angle){
+ let avg=(+velocityA.value + +velocityB.value)/2;
+ for(let t of out){
+   particles.push({
+     type:t, dir:Math.random()>.5?1:-1, angle,
+     speed:avg*(0.6+0.4*Math.random()),
+     color:pdata[t].color, trail:[]
+   });
+ }
+}
+
+function createFlash(x, y, color, sizeMultiplier) {
+  effects.push({x, y, radius: 2, maxRadius: 40 * sizeMultiplier, life: 1.0, color});
+}
+
+function update(){
+ let E=+energy.value;
+ let dt=+timescale.value;
+ let cx=canvas.width/2;
+ let cy=canvas.height/2;
+ let R=ringRadius();
+
+ simTime += dt * 0.1;
+
+ for(let i=particles.length-1;i>=0;i--){
+   let p = particles[i];
+   p.angle += p.speed*0.01*(E/50)*dt;
+
+   if (pdata[p.type].decayProb > 0 && Math.random() < pdata[p.type].decayProb * dt) {
+       let x = cx + Math.cos(p.angle)*R;
+       let y = cy + Math.sin(p.angle)*R;
+       createFlash(x, y, p.color, 0.5); 
+       particles.splice(i, 1);
+       continue;
+   }
+
+   let synchProb = (p.type === 'electron' || p.type === 'positron') ? E/1500 : E/50000;
+   if (Math.random() < synchProb * dt) {
+       let x = cx + Math.cos(p.angle)*R;
+       let y = cy + Math.sin(p.angle)*R;
+       let tangent = p.angle + (Math.PI/2) * p.dir;
+       let speed = 4 + Math.random()*3;
+       radiations.push({
+           x, y, vx: Math.cos(tangent)*speed, vy: Math.sin(tangent)*speed, life: 1.0
+       });
+   }
+
+   for(let j=i-1;j>=0;j--){
+      if(particles[i].dir===particles[j].dir) continue;
+
+      if(Math.abs(particles[i].angle-particles[j].angle)<0.02){
+         let key=[particles[i].type,particles[j].type].sort().join("_");
+         let sig=sigma(key,E);
+         let pcol=Math.min(.98,sig/(sig+10));
+
+         if(Math.random()>pcol) continue;
+
+         collisions++;
+         let rx=chooseReaction(particles[i].type, particles[j].type);
+         lastReaction=rx.name;
+
+         let ang=particles[i].angle;
+         let colX = cx + Math.cos(ang)*R;
+         let colY = cy + Math.sin(ang)*R;
+         
+         createFlash(colX, colY, "#ffffff", 1.2);
+
+         particles.splice(i,1);
+         particles.splice(j,1);
+         spawnProducts(rx.out,ang);
+         break;
+      }
+   }
+ }
+ updateUI();
+}
+
+function updateEffects() {
+  let dt = +timescale.value;
+  for (let i = effects.length-1; i>=0; i--) {
+      let e = effects[i];
+      e.radius += (e.maxRadius - e.radius) * 0.15 * dt;
+      e.life -= 0.04 * dt;
+      if (e.life <= 0) effects.splice(i, 1);
+  }
+  for (let i = radiations.length-1; i>=0; i--) {
+      let r = radiations[i];
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.life -= 0.05 * dt;
+      if (r.life <= 0) radiations.splice(i, 1);
+  }
+}
+
+function drawDetector(){
+ let cx=canvas.width/2;
+ let cy=canvas.height/2;
+ let R=Math.min(canvas.width,canvas.height)*0.35;
+ for(let i=0;i<4;i++){
+   ctx.strokeStyle=`rgba(90,160,255,${0.16-i*0.03})`;
+   ctx.beginPath();
+   ctx.arc(cx,cy,R+30*i,0,2*Math.PI);
+   ctx.stroke();
+ }
+}
+
+function drawRing(){
+ let cx=canvas.width/2;
+ let cy=canvas.height/2;
+ let R=ringRadius();
+ ctx.shadowBlur=25;
+ ctx.shadowColor="#00dfff";
+ ctx.strokeStyle="#1da1ff";
+ ctx.lineWidth=5;
+ ctx.beginPath();
+ ctx.arc(cx,cy,R,0,2*Math.PI);
+ ctx.stroke();
+ ctx.shadowBlur=0;
+}
+
+function drawEffects() {
+  ctx.lineWidth = 1;
+  ctx.lineCap = "round";
+  for (let r of radiations) {
+      ctx.strokeStyle = `rgba(200, 255, 255, ${r.life})`;
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x - r.vx*1.5, r.y - r.vy*1.5);
+      ctx.stroke();
+  }
+  for (let e of effects) {
+      let grad = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.radius);
+      let rgb = hexToRgb(e.color) || {r:255,g:255,b:255}; 
+      grad.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${e.life})`);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius, 0, Math.PI*2);
+      ctx.fill();
+      
+      ctx.fillStyle = `rgba(255, 255, 255, ${e.life})`;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius*0.2, 0, Math.PI*2);
+      ctx.fill();
+  }
+}
+
+function hexToRgb(hex) {
+  let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : null;
+}
+
+function drawParticles(){
+ let cx=canvas.width/2;
+ let cy=canvas.height/2;
+ let R=ringRadius();
+
+ for(let p of particles){
+   let x=cx+Math.cos(p.angle)*R;
+   let y=cy+Math.sin(p.angle)*R;
+
+   p.trail.push({x,y});
+   if(p.trail.length>25) p.trail.shift();
+
+   ctx.lineWidth=2;
+   ctx.strokeStyle = p.color;
+   ctx.beginPath();
+   for(let i=1;i<p.trail.length;i++){
+      let a=p.trail[i-1];
+      let b=p.trail[i];
+      ctx.globalAlpha = (i/p.trail.length)*0.6;
+      ctx.moveTo(a.x,a.y);
+      ctx.lineTo(b.x,b.y);
+   }
+   ctx.stroke();
+   ctx.globalAlpha = 1.0;
+
+   ctx.shadowBlur=18;
+   ctx.shadowColor=p.color;
+   ctx.fillStyle=p.color;
+   ctx.beginPath();
+   ctx.arc(x,y,4,0,2*Math.PI);
+   ctx.fill();
+   ctx.shadowBlur=0;
+ }
+}
+
+function loop(){
+ if(!running) return;
+
+ ctx.fillStyle="rgba(0,0,0,.18)";
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ drawDetector();
+ drawRing();
+ update();
+ updateEffects();
+ drawEffects();
+ drawParticles();
+
+ requestAnimationFrame(loop);
+}
+
+function countType(t){
+ return particles.filter(p=>p.type===t).length;
+}
+
+function updateUI(){
+ coll.textContent=collisions;
+ eng.textContent=energy.value+" GeV";
+ tview.textContent=timescale.value+"x";
+ lastReaction.textContent=lastReaction;
+ simClock.textContent=simTime.toFixed(2);
+
+ frameCount++;
+ if(frameCount % 10 === 0) {
+    if(invChart) {
+       invChart.data.datasets[0].data = Object.keys(pdata).map(k=>countType(k));
+       invChart.update();
+    }
+    if(colChart) {
+       colChart.data.labels.push(simTime.toFixed(1));
+       colChart.data.datasets[0].data.push(collisions);
+       if(colChart.data.labels.length > 60) {
+           colChart.data.labels.shift();
+           colChart.data.datasets[0].data.shift();
+       }
+       colChart.update();
+    }
+ }
+
+ let html="";
+ [
+  "electron_positron",
+  "antiproton_proton",
+  "proton_proton",
+  "muon_muon",
+  "electron_electron",
+  "proton_electron"
+ ].forEach(k=>{
+   let sig=sigma(k,+energy.value);
+   let p=sig/(sig+10);
+   html += `
+   <div class="proc">
+      <span>${k.replace("_"," + ")}</span>
+      <span>${(p*100).toFixed(1)}%</span>
+      <span>${sig.toFixed(2)} mb</span>
+   </div>`;
+ });
+ processes.innerHTML=html;
+}
+
+function startSim(){
+ if(running) return;
+ running=true;
+ if(!particles.length) createParticles();
+ loop();
+}
+
+function pauseSim(){ running=false; }
+
+function resetSim(){
+ running=false;
+ collisions=0;
+ lastReaction="none";
+ simTime=0;
+ effects=[];
+ radiations=[];
+ createParticles();
+
+ if(colChart) {
+    colChart.data.labels = [];
+    colChart.data.datasets[0].data = [];
+    colChart.update();
+ }
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ drawDetector();
+ drawRing();
+ drawParticles();
+ updateUI();
+}
+
+// Init
+initCharts();
+resetSim();
+</script>
+</body>
+</html>
